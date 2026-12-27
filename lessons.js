@@ -29,4 +29,9 @@ const HABITS = [
   ['Check the square you are going to', 'Before letting go, ask whether the piece can be taken for free and what it stopped guarding.'],
   ['No tactic? Improve your worst piece', 'Move the piece that does least. Early on, that means develop and castle.'],
 ];
+const SPECIAL = [
+  ['Castling', 'Move your king two squares towards a rook, or straight onto the rook. Neither piece may have moved, nothing can stand between them, and the king can’t be in check, cross an attacked square or land on one.'],
+  ['En passant', 'If an enemy pawn jumps two squares and lands beside your pawn, move your pawn diagonally behind it to capture it. You must do it on your very next move.'],
+  ['Promotion', 'When your pawn reaches the last row, pick a queen, rook, bishop or knight.'],
+];
 if (typeof module !== 'undefined' && module.exports) module.exports = { ENDGAMES, OPENINGS, HABITS };

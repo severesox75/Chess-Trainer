@@ -48,13 +48,28 @@ function Board(host, onMove) {
   host.className = 'bw'; host.innerHTML = '<div class="board"></div>';
   const el = host.firstChild; let g = new C.Position(), flip = 0, side = -1, sel = -1, legal = [], last = null, hint = [], arrow = null, drag = null, skip = false, prev = null, squares = {};
   const xy = s => { const f = s & 7, r = s >> 4; return flip ? [7 - f, r] : [f, 7 - r]; };
+  const rookOf = m => C.to(m) > C.from(m) ? C.from(m) + 3 : C.from(m) - 4; // castling: the rook's corner
+  /** Why a castling or en passant attempt is not allowed, or '' if it was neither. */
+  function whyNot(a, b) {
+    const t = g.t, p = g.b[a], home = t ? 116 : 4, o = t ^ 1;
+    if ((p & 7) === 6 && a === home && [home + 2, home + 3, home - 2, home - 4].includes(b)) {
+      const short = b > a, d = short ? 1 : -1, no = 'You can’t castle that way: ';
+      if (!(g.c >> (t * 2) & (short ? 1 : 2))) return no + 'your king or that rook has already moved.';
+      if ((short ? [5, 6] : [1, 2, 3]).some(f => g.b[home - 4 + f])) return no + 'there are pieces between the king and rook.';
+      if (g.inCheck()) return no + 'your king is in check.';
+      if (g.attacked(a + d, o) || g.attacked(a + 2 * d, o)) return no + 'your king would cross or land on an attacked square.';
+    }
+    if ((p & 7) === 1 && !g.b[b] && Math.abs((a & 7) - (b & 7)) === 1 && b - a > 0 === !t && Math.abs((a >> 4) - (b >> 4)) === 1 && g.b[b + (t ? 16 : -16)] === (1 | o << 3))
+      return b === g.e ? 'You can’t take en passant here: it would leave your king in check.' : 'En passant only works on the very next move after a pawn jumps two squares to land beside yours.';
+    return '';
+  }
   function draw() {
     let h = ''; squares = {};
-    const tg = sel >= 0 ? legal.filter(m => C.from(m) === sel).map(C.to) : [], chk = g.inCheck() ? g.k[g.t] : -1;
+    const mv = sel >= 0 ? legal.filter(m => C.from(m) === sel) : [], tg = mv.map(C.to), ring = mv.flatMap(m => C.flag(m) & 4 ? [rookOf(m)] : C.flag(m) & 2 ? [C.to(m)] : []), chk = g.inCheck() ? g.k[g.t] : -1;
     const foc = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset.s : null;
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
       const f = flip ? 7 - x : x, r = flip ? y : 7 - y, s = r * 16 + f, p = g.b[s];
-      const c = [(f + r) % 2 ? '' : 'd', last && last.includes(s) ? 'last' : '', s === sel ? 'sel' : '', hint.includes(s) ? 'hint' : '', s === chk ? 'chk' : '', p && p >> 3 === side && g.t === side ? 'mine' : '', tg.includes(s) ? (p ? 'cap' : 'dot') : ''].join(' ');
+      const c = [(f + r) % 2 ? '' : 'd', last && last.includes(s) ? 'last' : '', s === sel ? 'sel' : '', hint.includes(s) ? 'hint' : '', s === chk ? 'chk' : '', p && p >> 3 === side && g.t === side ? 'mine' : '', ring.includes(s) || (p && tg.includes(s)) ? 'cap' : tg.includes(s) ? 'dot' : ''].join(' ');
       h += `<button class="${c}" data-s="${s}" aria-label="${C.sqName(s)}${p ? `, ${p >> 3 ? 'black' : 'white'} ${NAMES[p & 7]}` : ''}">${x ? '' : `<i class="r">${r + 1}</i>`}${y < 7 ? '' : `<i class="f">${'abcdefgh'[f]}</i>`}</button>`;
     }
     for (let s = 0; s < 120; s++) if (!(s & 136) && g.b[s]) { const [x, y] = xy(s); h += `<div class="pc" data-p="${s}" style="left:${x * 12.5}%;top:${y * 12.5}%">${pieceSVG(g.b[s])}</div>`; }
@@ -69,7 +84,8 @@ function Board(host, onMove) {
     const [x, y] = xy(a), [z, w] = xy(b); e.animate([{ transform: `translate(${(x - z) * 100}%,${(y - w) * 100}%)` }, { transform: 'none' }], { duration: 170, easing: 'ease-out' });
   }
   function attempt(a, b) {
-    const L = legal.filter(m => C.from(m) === a && C.to(m) === b); if (!L.length) return false;
+    const L = legal.filter(m => C.from(m) === a && (C.to(m) === b || (C.flag(m) & 4 && rookOf(m) === b)));
+    if (!L.length) { const w = whyNot(a, b), e = $('#msg'); if (w && e) { e.textContent = w; e.className = 'msg bad'; say(w); } return false; }
     sel = -1; if (L.length === 1) { onMove(L[0], g); return true; }
     draw(); const d = document.createElement('div'); d.className = 'promo';
     d.innerHTML = [5, 4, 3, 2].map(p => `<button data-k="${p}" aria-label="Promote to ${NAMES[p]}">${pieceSVG(p | g.t << 3)}</button>`).join('');
@@ -281,6 +297,7 @@ function improve() {
   <section class="sec"><h2>Openings</h2><p class="soft">Learn one for White and one for each reply as Black. Watch it once, then play it from memory.</p><div class="cards">${OPENINGS.map(o => `<button data-o="${o.id}"><b>${esc(o.name)}</b><span class="soft">${o.side ? 'Black' : 'White'}. ${esc(o.idea)}${S.opens[o.id] ? ' Learned.' : ''}</span></button>`).join('')}</div></section>
   <section class="sec"><h2>Know the squares</h2><p>Tap the named square as many times as you can in 30 seconds.${S.sight ? ` Best: ${S.sight}.` : ''}</p><button id="sight">Start</button></section>
   <section class="sec"><h2>Before every move</h2><ol class="tips">${HABITS.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('')}</ol></section>
+  <section class="sec"><h2>Special moves</h2><ol class="tips">${SPECIAL.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('')}</ol></section>
   <p class="soft">Progress is saved in this browser only.</p>`, 'improve');
   on('#t1', () => { filt = { k: 'all', l: 0 }; location.hash = 'puzzles'; }); on('#t2', () => location.hash = 'play'); on('#t3', () => $('[data-e]').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }));
   if (weak) on('#weak', () => { filt = { k: weak.k, l: 0 }; location.hash = 'puzzles'; });
