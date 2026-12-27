@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chess Trainer</title>
+<meta name="claude:search" content="A chess app for phones and computers. Play full games against six computer bots from beginner to strong, solve a set of puzzles on forced mates, winning material and choosing the best move, then review mistakes, drill endgames and learn openings. Blue and white board, coral buttons.">
+<meta name="theme-color" content="#1f4e79">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><strong>Chess Trainer</strong>
+<nav aria-label="Main">
+<a href="#play">Play</a><a href="#puzzles">Puzzles</a><a href="#improve">Improve</a>
+</nav></header>
+<main id="app"></main>
+<div id="say" class="sr" aria-live="polite"></div>
+<script src="engine.js"></script>
+<script src="puzzles.js"></script>
+<script src="lessons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
