@@ -71,3 +71,4 @@ ol.tips{margin:0;padding-inline-start:22px;display:grid;gap:8px;max-width:68ch}
 #ctl button{padding-inline:10px;white-space:nowrap}
 #start{position:sticky;bottom:76px;z-index:4}
 @media(min-width:900px){#start{position:static}}
+.moves>*{flex:none}
